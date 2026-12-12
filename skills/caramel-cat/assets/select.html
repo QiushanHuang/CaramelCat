@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>焦糖像素 · 选片</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:0 4% 80px;max-width:1280px;background:#fcf9f3;color:#392d24;font:15px/1.6 system-ui}header,nav,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{padding:15px 0;border-bottom:1px solid #d9c9bb;justify-content:space-between}h1{font:600 24px serif;margin:0}button,select{font:inherit;padding:6px 14px;background:white;color:inherit;border-radius:10px;border:1px solid #ded2c6;cursor:pointer}button:disabled{opacity:.4;cursor:default}button.on,#download{color:white;background:#994323;border-color:transparent}nav{margin:20px 0}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}figure{margin:0;font-weight:500}img,.miss{display:block;width:100%;height:clamp(160px,42vh,490px);object-fit:contain;background:#f1e9de;border-radius:14px;margin:9px 0}.dark img{background:#302c2a}footer{margin-top:12px;justify-content:center}#list{display:flex;gap:7px;flex-wrap:wrap;margin-top:20px}#list button{padding:5px 10px}small{color:#805637}#id{margin-right:auto}a{color:inherit}
+</style>
+<header><h1>焦糖像素 · 选片</h1><small id="status"></small><button id="download">导出选择</button></header>
+<nav><strong id="id"></strong><select id="role" aria-label="用途"></select><button id="bg">切换底色</button><button id="prev">上一张</button><button id="next">下一张</button></nav>
+<section id="images"></section><footer id="choices"></footer><div id="list"></div>
+<script>
+const rows=__ROWS__, el=id=>document.getElementById(id)
+let i=0
+const key='caramel.'+rows[0].sha256+location.pathname+'__REV__'
+const roles={face:'脸型主参考',profile:'侧脸',body:'体态',tail:'尾巴',paw:'爪子',action:'动作',rest:'休息',exclude:'排除'}
+const names={local:'本机',gpt:'GPT',both:'两者',skip:'暂不选'}
+function element(tag,txt){let n=document.createElement(tag);n.textContent=txt;return n}
+function save(){try{localStorage.setItem(key,JSON.stringify(rows))}catch{}}
+try{const data=JSON.parse(localStorage.getItem(key));if(data&&data.length===rows.length&&data.every((x,j)=>x.sha256===rows[j].sha256)) data.forEach((x,j)=>{rows[j].choice=x.choice;rows[j].role=x.role})}catch{}
+function render(){
+const r=rows[i];el('id').textContent=r.id+'　'+r.group;el('status').textContent=rows.filter(x=>x.choice).length+' / '+rows.length
+el('role').replaceChildren();for(const [v,t] of Object.entries({'':'用途',...roles})){el('role').add(new Option(t,v))}el('role').value=r.role
+el('images').replaceChildren();['thumbs','local','gpt'].forEach((type,k)=>{
+const b=element('figure',['原照','本机抠图','GPT 抠图'][k])
+if(k===0||r[type]){let a=document.createElement('a');a.href=type+'/'+r.id+(k?'.png':'.jpg');a.target='_blank';let im=new Image();im.src=a.href;im.alt=b.textContent;a.append(im);b.append(a)}else{let x=element('div','尚未生成');x.className='miss';b.append(x)}
+el('images').append(b)})
+el('choices').replaceChildren();for(const [v,t] of Object.entries(names)){let b=element('button',t);b.disabled=(v==='local'||v==='both')&&!r.local||(v==='gpt'||v==='both')&&!r.gpt;b.classList.toggle('on',v===r.choice);b.onclick=()=>{r.choice=v;save();render()};el('choices').append(b)}
+el('list').replaceChildren();rows.forEach((x,j)=>{let b=element('button',x.id+' '+(names[x.choice]||'·'));b.classList.toggle('on',i===j);b.onclick=()=>{i=j;render()};el('list').append(b)})}
+el('role').onchange=e=>{rows[i].role=e.target.value;save()}
+el('prev').onclick=()=>{i=(i+rows.length-1)%rows.length;render()};el('next').onclick=()=>{i=(i+1)%rows.length;render()};el('bg').onclick=()=>document.body.classList.toggle('dark')
+el('download').onclick=()=>{let a=element('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows.map(({id,sha256,role,choice})=>({id,sha256,role,choice})),null,2)],{type:'application/json'}));a.download='caramel-selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+render()
+</script></html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "焦糖像素 · 我的猫桌宠"
+  short_description: "从猫照生成可导入 CaramelCat 的猫咪包或独立 macOS 桌宠"
+  default_prompt: "使用 $caramel-cat 先确定我家猫的形象，再生成全套动画，导出 MyCat.caramelcat 供已下载的应用导入。"
